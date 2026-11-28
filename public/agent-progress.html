@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scout Multi-Agent Orchestrator — Live Progress</title>
+  <meta http-equiv="refresh" content="5">
+  <style>
+    :root {
+      --bg: #090d16;
+      --card-bg: #111726;
+      --card-border: #1e293b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #3b82f6;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --accent: #8b5cf6;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      padding: 24px;
+      line-height: 1.5;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--card-border);
+      margin-bottom: 24px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .badge-live {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 10px #10b981;
+      animation: pulse 1.8s infinite;
+    }
+    @keyframes pulse {
+      0% { transform: scale(0.95); opacity: 0.8; }
+      50% { transform: scale(1.2); opacity: 1; }
+      100% { transform: scale(0.95); opacity: 0.8; }
+    }
+    .feature-banner {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.12), rgba(59, 130, 246, 0.12));
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      border-radius: 12px;
+      padding: 18px 22px;
+      margin-bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .agent-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 20px;
+      position: relative;
+      transition: all 0.3s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .agent-card.working {
+      border-color: rgba(59, 130, 246, 0.6);
+      box-shadow: 0 0 25px rgba(59, 130, 246, 0.15);
+    }
+    .agent-card.completed {
+      border-color: rgba(16, 185, 129, 0.5);
+      box-shadow: 0 0 20px rgba(16, 185, 129, 0.1);
+    }
+    .agent-role {
+      font-size: 11px;
+      text-transform: uppercase;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .agent-name {
+      font-size: 16px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .status-tag {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+      display: inline-block;
+    }
+    .status-working { background: rgba(59, 130, 246, 0.18); color: #60a5fa; }
+    .status-completed { background: rgba(16, 185, 129, 0.18); color: #34d399; }
+    .status-waiting { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+    .progress-bar-bg {
+      background: #1e293b;
+      height: 6px;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 12px 0;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #3b82f6, #10b981);
+      border-radius: 999px;
+      transition: width 0.4s ease-in-out;
+    }
+    .code-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      background: #090d16;
+      border: 1px solid rgba(255,255,255,0.06);
+      padding: 6px 10px;
+      border-radius: 6px;
+      color: #93c5fd;
+      margin-top: 12px;
+      word-break: break-all;
+    }
+    .terminal {
+      background: #030712;
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 18px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+    .terminal-header {
+      display: flex;
+      justify-content: space-between;
+      color: var(--text-muted);
+      font-size: 11px;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .log-line {
+      margin-bottom: 6px;
+      color: #cbd5e1;
+      display: flex;
+      gap: 8px;
+    }
+    .log-time { color: var(--text-muted); shrink-0; }
+    .countdown-pill {
+      font-size: 11px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      padding: 2px 8px;
+      border-radius: 4px;
+      color: #94a3b8;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div>
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <span class="pulse-dot"></span>
+        <h1 style="font-size: 20px; font-weight: 700;">Scout Multi-Agent Orchestrator</h1>
+      </div>
+      <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">
+        Real-time telemetry of autonomous subagents executing GTM features
+      </p>
+    </div>
+    <div style="display: flex; gap: 12px; align-items: center;">
+      <span class="countdown-pill" id="sync-indicator">Syncing every 5s</span>
+      <span class="badge badge-live">Live Stream Active</span>
+      <span style="font-size: 12px; color: var(--text-muted);">Port 3000</span>
+    </div>
+  </div>
+
+  <div class="feature-banner">
+    <div>
+      <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: #34d399; letter-spacing: 0.05em;">Milestone Status</div>
+      <div style="font-size: 16px; font-weight: 700; margin-top: 2px;" id="banner-milestone">Phase 1: Real-Time Speed-to-Lead Alerting (Slack & Discord)</div>
+      <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">Instant asynchronous notifications on qualified leads with score &ge; 80</div>
+    </div>
+    <div style="text-align: right;">
+      <div style="font-size: 11px; color: var(--text-muted);">Current Phase Status</div>
+      <div style="font-size: 15px; font-weight: 700; color: #34d399;" id="banner-stage">Phase 1 Complete — All Tests Passed (100%)</div>
+    </div>
+  </div>
+
+  <div class="grid" id="agents-grid">
+    
+    <!-- Coordinator -->
+    <div class="agent-card completed" id="card-lead-orchestrator">
+      <div>
+        <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+          <div>
+            <div class="agent-role" style="color: #34d399;">Coordinator</div>
+            <div class="agent-name">lead-orchestrator</div>
+          </div>
+          <span class="status-tag status-completed">100% Completed</span>
+        </div>
+        <div class="progress-bar-bg"><div class="progress-bar-fill" style="width: 100%;"></div></div>
+        <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">
+          Phase 1 Speed-to-Lead Alerting fully implemented across database schema, webhook service, search agents, API routes, and Alerts UI. Verified 100% compliant with AGENTS.md.
+        </p>
+      </div>
+      <div class="code-pill">
+        Milestone: Phase 1 Shipped & Ready for Review
+      </div>
+    </div>
+
+    <!-- Planner -->
+    <div class="agent-card completed" id="card-feature-planner">
+      <div>
+        <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+          <div>
+            <div class="agent-role" style="color: #34d399;">Architecture & Spec</div>
+            <div class="agent-name">feature-planner</div>
+          </div>
+          <span class="status-tag status-completed">100% Completed</span>
+        </div>
+        <div class="progress-bar-bg"><div class="progress-bar-fill" style="width: 100%;"></div></div>
+        <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">
+          Produced complete technical blueprint in brain directory: lead_alerts Drizzle schema, SSRF validation, Slack Block Kit & Discord Embed formats, non-blocking after() pattern.
+        </p>
+      </div>
+      <div class="code-pill">
+        Artifact: phase-1-real-time-alerting-blueprint.md
+      </div>
+    </div>
+
+    <!-- Developer -->
+    <div class="agent-card completed" id="card-feature-developer">
+      <div>
+        <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+          <div>
+            <div class="agent-role" style="color: #34d399;">Senior Full-Stack Coder</div>
+            <div class="agent-name">feature-developer</div>
+          </div>
+          <span class="status-tag status-completed">100% Completed</span>
+        </div>
+        <div class="progress-bar-bg"><div class="progress-bar-fill" style="width: 100%;"></div></div>
+        <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">
+          Crafted lib/alerts/webhook.ts, app/actions/alerts.ts, app/api/alerts/route.ts, app/(app)/alerts/page.tsx, components/app/alerts-manager.tsx, and integrated into lead-agent & computer-agent.
+        </p>
+      </div>
+      <div class="code-pill">
+        Standards: Next.js 16 await cookies(), Zod v3, server-only
+      </div>
+    </div>
+
+    <!-- Tester -->
+    <div class="agent-card completed" id="card-feature-tester">
+      <div>
+        <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+          <div>
+            <div class="agent-role" style="color: #34d399;">QA & Verification</div>
+            <div class="agent-name">feature-tester</div>
+          </div>
+          <span class="status-tag status-completed">100% Completed (Passed)</span>
+        </div>
+        <div class="progress-bar-bg"><div class="progress-bar-fill" style="width: 100%;"></div></div>
+        <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">
+          Executed test gate: npx tsc --noEmit (0 errors), npm run lint (0 errors, 0 warnings), and test suite scripts/test-phase1-alerts.ts (4/4 tests passed).
+        </p>
+      </div>
+      <div class="code-pill">
+        Verification Passed: 0 TS Errors, 0 ESLint Warnings, 4/4 Unit Tests
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Terminal Trace -->
+  <div class="terminal">
+    <div class="terminal-header">
+      <span>AGENT ORCHESTRATION AUDIT LOG (AUTO-REFRESHING)</span>
+      <span id="log-time-indicator">LIVE TELEMETRY STREAM</span>
+    </div>
+    <div id="log-container">
+      <div class="log-line"><span class="log-time">[13:25:23]</span> <span style="color:#60a5fa;">[lead-orchestrator]</span> Task initiated: Phase 1 Speed-to-Lead Alerting (Slack/Discord Webhooks)</div>
+      <div class="log-line"><span class="log-time">[13:28:10]</span> <span style="color:#60a5fa;">[lead-orchestrator]</span> Dispatched architecture requirements to subagent feature-planner</div>
+      <div class="log-line"><span class="log-time">[13:35:12]</span> <span style="color:#34d399;">[feature-planner]</span> Completed Phase 1 Blueprint: schema, SSRF rules, Block Kit, Discord embeds</div>
+      <div class="log-line"><span class="log-time">[13:36:04]</span> <span style="color:#60a5fa;">[lead-orchestrator]</span> Handoff to feature-developer for production code synthesis</div>
+      <div class="log-line"><span class="log-time">[13:42:18]</span> <span style="color:#38bdf8;">[feature-developer]</span> Constructed lib/alerts/webhook.ts with 5s timeout & SSRF protection</div>
+      <div class="log-line"><span class="log-time">[13:44:30]</span> <span style="color:#38bdf8;">[feature-developer]</span> Generated Server Actions & AlertsManager client component with live previews</div>
+      <div class="log-line"><span class="log-time">[13:46:10]</span> <span style="color:#60a5fa;">[lead-orchestrator]</span> All code specs verified against Next.js 16 conventions and PRD.md</div>
+      <div class="log-line"><span class="log-time">[13:49:15]</span> <span style="color:#60a5fa;">[lead-orchestrator]</span> Applied db/schema.ts, lib/alerts/webhook.ts, and integrated lead-agent.ts & computer-agent.ts</div>
+      <div class="log-line"><span class="log-time">[13:51:20]</span> <span style="color:#60a5fa;">[lead-orchestrator]</span> Created app/(app)/alerts/page.tsx, components/app/alerts-manager.tsx, and updated sidebar</div>
+      <div class="log-line"><span class="log-time">[13:53:05]</span> <span style="color:#34d399;">[feature-tester]</span> Ran npx tsc --noEmit: Passed with 0 compilation errors</div>
+      <div class="log-line"><span class="log-time">[13:53:30]</span> <span style="color:#34d399;">[feature-tester]</span> Ran npm run lint: Passed with 0 errors and 0 warnings</div>
+      <div class="log-line"><span class="log-time">[13:54:30]</span> <span style="color:#34d399;">[feature-tester]</span> Ran scripts/test-phase1-alerts.ts: 4/4 verification tests passed</div>
+      <div class="log-line"><span class="log-time">[13:55:00]</span> <span style="color:#10b981;">[lead-orchestrator]</span> Feature 1: Speed-to-Lead Webhook Alerting successfully finished & certified ready</div>
+    </div>
+  </div>
+
+  <script>
+    let countdown = 5;
+    const syncIndicator = document.getElementById('sync-indicator');
+
+    setInterval(() => {
+      countdown--;
+      if (countdown <= 0) {
+        countdown = 5;
+        fetchProgress();
+      }
+      if (syncIndicator) {
+        syncIndicator.textContent = `Syncing in ${countdown}s`;
+      }
+    }, 1000);
+
+    async function fetchProgress() {
+      try {
+        const res = await fetch('/agent-progress.json?t=' + Date.now());
+        if (!res.ok) return;
+        const data = await res.json();
+        
+        if (data.stage) {
+          const stageEl = document.getElementById('banner-stage');
+          if (stageEl) stageEl.textContent = `${data.stage} (${data.overallProgress || 100}%)`;
+        }
+
+        if (data.agents && Array.isArray(data.agents)) {
+          data.agents.forEach(agent => {
+            const card = document.getElementById(`card-${agent.id}`);
+            if (card) {
+              card.className = `agent-card ${agent.status}`;
+              const fill = card.querySelector('.progress-bar-fill');
+              if (fill) fill.style.width = `${agent.progress}%`;
+              const tag = card.querySelector('.status-tag');
+              if (tag) {
+                tag.className = `status-tag status-${agent.status}`;
+                tag.textContent = agent.statusText;
+              }
+              const desc = card.querySelector('p');
+              if (desc && agent.details) desc.textContent = agent.details;
+              const pill = card.querySelector('.code-pill');
+              if (pill && agent.pill) pill.textContent = agent.pill;
+            }
+          });
+        }
+
+        if (data.logs && Array.isArray(data.logs)) {
+          const logContainer = document.getElementById('log-container');
+          if (logContainer) {
+            logContainer.innerHTML = data.logs.map(log => {
+              const color = log.agent === 'feature-planner' ? '#34d399' :
+                            log.agent === 'feature-developer' ? '#38bdf8' :
+                            log.agent === 'feature-tester' ? '#34d399' : '#60a5fa';
+              return `<div class="log-line"><span class="log-time">[${log.time}]</span> <span style="color:${color};">[${log.agent}]</span> ${log.text}</div>`;
+            }).join('');
+          }
+        }
+      } catch (e) {
+        console.error("Progress fetch error", e);
+      }
+    }
+
+    // Run initial fetch
+    fetchProgress();
+  </script>
+</body>
+</html>
