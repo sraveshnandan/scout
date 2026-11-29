@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { headers } from "next/headers";
 import { and, desc, eq, ilike } from "drizzle-orm";
 import { db, leads, businesses, integrations, outreachLogs } from "@/db";
 import { dispatchLeadAlert } from "@/lib/alerts/webhook";
@@ -12,6 +13,7 @@ import { dispatchLeadAlert } from "@/lib/alerts/webhook";
  * 3. Custom Mail Forwarders & Gateways
  */
 export async function POST(req: Request) {
+  await headers();
   try {
     const body = await req.json().catch(() => ({}));
 
