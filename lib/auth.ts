@@ -5,8 +5,15 @@ import { db, users, type User } from "@/db";
 
 export const SESSION_COOKIE = "scout_session";
 const SESSION_MAX_AGE = 60 * 60 * 24 * 30; // 30 days
+const SESSION_CACHE_TTL_MS = 60_000; // 60s in-memory cache to eliminate redundant CloudHike Auth roundtrips
 
 type AuthUser = { id: string; email: string; name?: string | null; image?: string | null };
+
+const sessionCache = new Map<string, { user: AuthUser; expiresAt: number }>();
+
+export function primeSessionCache(token: string, user: AuthUser) {
+  sessionCache.set(token, { user, expiresAt: Date.now() + SESSION_CACHE_TTL_MS });
+}
 
 function authUrl() {
   const url = process.env.AUTH_URL;
@@ -52,13 +59,25 @@ export async function fetchSession(token: string): Promise<{ user: AuthUser } | 
       },
     };
   }
+  const cached = sessionCache.get(token);
+  if (cached && cached.expiresAt > Date.now()) {
+    return { user: cached.user };
+  }
   const res = await fetch(`${authUrl()}/get-session`, { headers: headers(token), cache: "no-store" });
-  if (!res.ok) return null;
+  if (!res.ok) {
+    sessionCache.delete(token);
+    return null;
+  }
   const data = await res.json().catch(() => null);
-  return data?.user ? data : null;
+  if (data?.user) {
+    primeSessionCache(token, data.user);
+    return data;
+  }
+  return null;
 }
 
 export async function revokeSession(token: string) {
+  sessionCache.delete(token);
   await fetch(`${authUrl()}/sign-out`, { method: "POST", headers: headers(token), cache: "no-store" }).catch(() => {});
 }
 
