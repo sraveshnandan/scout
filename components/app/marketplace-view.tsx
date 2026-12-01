@@ -93,7 +93,7 @@ export const MARKETPLACE_PLUGINS: PluginDef[] = [
     connectionSteps: [
       "Open your Discord Server and click the gear icon on your target channel.",
       "Select 'Integrations' -> 'Webhooks' -> 'New Webhook'.",
-      "Name it 'Scout Alerts' and copy the Webhook URL.",
+      "Name it 'RadarOps Alerts' and copy the Webhook URL.",
       "Paste the URL into the field below.",
       "Click 'Test Connection' to see the test embed appear in Discord.",
     ],
@@ -184,7 +184,7 @@ export const MARKETPLACE_PLUGINS: PluginDef[] = [
     ],
     connectionSteps: [
       "In your HubSpot portal, navigate to Settings -> Integrations -> Private Apps.",
-      "Click 'Create a private app' and name it 'Scout Integration'.",
+      "Click 'Create a private app' and name it 'RadarOps Integration'.",
       "Under Scopes, grant 'crm.objects.contacts.write' and 'crm.objects.deals.write'.",
       "Click 'Create app', copy the Private App Access Token, and paste it below.",
     ],

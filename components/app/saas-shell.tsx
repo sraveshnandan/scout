@@ -66,7 +66,7 @@ export function SaasNavbar({ signedIn = false }: { signedIn?: boolean }) {
             <Radar className="size-4" />
           </div>
           <span className="text-sm font-bold tracking-[0.14em] uppercase text-foreground">
-            Scout
+            RadarOps
           </span>
         </Link>
 
@@ -270,7 +270,7 @@ export function SaasFooter() {
                 <Radar className="size-4" />
               </div>
               <span className="text-sm font-bold tracking-[0.14em] uppercase text-foreground">
-                Scout
+                RadarOps
               </span>
             </Link>
 
@@ -289,7 +289,7 @@ export function SaasFooter() {
             </div>
 
             <p className="text-[11px] text-muted-foreground">
-              © {new Date().getFullYear()} Scout AI Inc. All rights reserved.
+              © {new Date().getFullYear()} RadarOps AI Inc. All rights reserved.
             </p>
           </div>
 

@@ -7,7 +7,7 @@ import "server-only";
  * All calls are fire-once per lead; they write to the CRM and return
  * the remote ID or a success boolean.
  *
- * Scout never auto-sends — humans choose when to push.
+ * RadarOps never auto-sends — humans choose when to push.
  */
 
 export type OutboundLeadPayload = {
@@ -200,7 +200,7 @@ export async function pushToGenericWebhook(
   try {
     const res = await fetch(webhookUrl, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "User-Agent": "Scout Lead Agent/1.0" },
+      headers: { "Content-Type": "application/json", "User-Agent": "RadarOps Agent/1.0" },
       body: JSON.stringify(payload),
     });
 
