@@ -6,6 +6,7 @@ import {
   SESSION_COOKIE,
   clearSessionCookie,
   fetchSession,
+  primeSessionCache,
   revokeSession,
   setSessionCookie,
   signInWithEmail,
@@ -27,6 +28,7 @@ export async function signUpAction(_: AuthState, formData: FormData): Promise<Au
   try {
     const { token, user } = await signUpWithEmail(name, email, password);
     await syncUser({ ...user, name: user.name ?? name }, "email");
+    primeSessionCache(token, { ...user, name: user.name ?? name });
     await setSessionCookie(token);
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Could not create your account." };
@@ -42,6 +44,7 @@ export async function signInAction(_: AuthState, formData: FormData): Promise<Au
   try {
     const { token, user } = await signInWithEmail(email, password);
     await syncUser(user, "email");
+    primeSessionCache(token, user);
     await setSessionCookie(token);
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Could not sign you in." };

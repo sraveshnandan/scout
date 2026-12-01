@@ -929,13 +929,13 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
                         type="button"
                         onClick={() => setSelectedAutomation(job)}
                         className={cn(
-                          "grid w-full grid-cols-[1.4fr_1fr_0.8fr] items-center px-4 py-2.5 text-left transition-colors",
+                          "grid w-full grid-cols-[1.4fr_1fr_0.8fr] items-center gap-2 px-3 py-2.5 text-left text-[11px] sm:px-4 sm:text-xs transition-colors",
                           active ? "bg-secondary/70 text-foreground" : "text-muted-foreground hover:bg-secondary/30"
                         )}
                       >
-                        <span className="font-medium text-foreground">{job.name}</span>
-                        <span>{job.schedule}</span>
-                        <span className={cn("text-right", job.lastRun === "running" && "text-primary font-semibold")}>
+                        <span className="truncate font-medium text-foreground">{job.name}</span>
+                        <span className="truncate">{job.schedule}</span>
+                        <span className={cn("text-right whitespace-nowrap", job.lastRun === "running" && "text-primary font-semibold")}>
                           {job.lastRun}
                         </span>
                       </button>
@@ -1371,7 +1371,7 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
 
             {/* Tabbed Command Bar (Superset signature footer CTA) */}
             <div className="mx-auto mt-10 max-w-xl overflow-hidden rounded-xl border border-border bg-card text-left shadow-lg">
-              <div className="flex items-center justify-between border-b border-border bg-muted/40 px-3 py-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/40 px-3 py-2">
                 <div className="flex items-center gap-1">
                   {(Object.keys(COMMAND_SNIPPETS) as Array<keyof typeof COMMAND_SNIPPETS>).map((key) => (
                     <button

@@ -159,8 +159,8 @@ export function PricingView({ signedIn = false }: { signedIn?: boolean }) {
         {/* Comparison Table */}
         <div className="mx-auto mt-20 max-w-4xl">
           <h3 className="text-xl font-bold tracking-tight">Plan Comparison</h3>
-          <div className="mt-5 overflow-hidden rounded-xl border border-border bg-card">
-            <table className="w-full text-left text-xs">
+          <div className="mt-5 overflow-x-auto rounded-xl border border-border bg-card">
+            <table className="w-full min-w-[520px] text-left text-xs">
               <thead>
                 <tr className="border-b border-border bg-muted/40">
                   <th className="px-4 py-3 font-semibold text-foreground">Capability</th>
