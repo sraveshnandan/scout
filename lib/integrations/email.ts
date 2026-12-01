@@ -38,7 +38,7 @@ export async function sendCompanyEmail(opts: SendEmailOptions): Promise<SendEmai
     const key = opts.apiKey || process.env.RESEND_API_KEY;
     if (!key) return { ok: false, error: "Resend API key is not configured." };
 
-    const sender = fromEmail ? (fromName ? `${fromName} <${fromEmail}>` : fromEmail) : "RadarOps Outreach <onboarding@resend.dev>";
+    const sender = fromEmail ? (fromName ? `${fromName} <${fromEmail}>` : fromEmail) : "Velosig Outreach <onboarding@resend.dev>";
 
     try {
       const res = await fetch("https://api.resend.com/emails", {

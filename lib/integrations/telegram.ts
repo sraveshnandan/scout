@@ -27,7 +27,7 @@ export async function testTelegramConnection(
   chatId: string
 ): Promise<{ ok: boolean; error?: string }> {
   try {
-    const text = `🚀 <b>RadarOps Bot Connected!</b>\n\nYour Telegram integration is active. You will receive real-time alerts when high-intent leads are discovered.`;
+    const text = `🚀 <b>Velosig Bot Connected!</b>\n\nYour Telegram integration is active. You will receive real-time alerts when high-intent leads are discovered.`;
     const res = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },

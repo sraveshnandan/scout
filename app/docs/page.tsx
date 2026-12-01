@@ -40,9 +40,9 @@ export default async function DocsPage() {
           <div className="max-w-3xl space-y-14">
             <div className="border-b border-border pb-8">
               <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-[11px] font-mono text-primary">
-                <BookOpen className="size-3.5" /> RadarOps v2.0 Docs
+                <BookOpen className="size-3.5" /> Velosig v2.0 Docs
               </div>
-              <h1 className="mt-4 text-4xl font-bold tracking-tight">RadarOps Platform Documentation</h1>
+              <h1 className="mt-4 text-4xl font-bold tracking-tight">Velosig Platform Documentation</h1>
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
                 Learn how to configure your Ideal Customer Profile (ICP), launch Quick or Cloud Computer Deep Searches, automate 90/10 outreach pipelines, and track inbound replies.
               </p>
@@ -53,7 +53,7 @@ export default async function DocsPage() {
                 <Zap className="size-5 text-primary" /> 1. Quickstart
               </h2>
               <p className="text-sm leading-relaxed text-muted-foreground">
-                Sign up and enter your product&apos;s website URL. RadarOps&apos;s Business Profiler crawls up to 6 pages (home, pricing, features, about, blog) to extract your target buyer roles, pain points, conversational keywords, and competitors.
+                Sign up and enter your product&apos;s website URL. Velosig&apos;s Business Profiler crawls up to 6 pages (home, pricing, features, about, blog) to extract your target buyer roles, pain points, conversational keywords, and competitors.
               </p>
               <div className="rounded-xl border border-border bg-card p-4 font-mono text-xs space-y-1.5">
                 <p className="text-primary">1. Add Business URL → xecurecode.in</p>
@@ -87,12 +87,12 @@ export default async function DocsPage() {
                 <ShieldCheck className="size-5 text-primary" /> 3. The 90/10 Anti-Shadowban Formula
               </h2>
               <p className="text-sm leading-relaxed text-muted-foreground">
-                Before drafting any Reddit reply, RadarOps inspects <code className="rounded bg-secondary px-1.5 py-0.5 font-mono text-xs">/r/&#123;subreddit&#125;/about.json</code> to detect link bans, self-promotion bans, and minimum karma rules.
+                Before drafting any Reddit reply, Velosig inspects <code className="rounded bg-secondary px-1.5 py-0.5 font-mono text-xs">/r/&#123;subreddit&#125;/about.json</code> to detect link bans, self-promotion bans, and minimum karma rules.
               </p>
               <ul className="list-disc space-y-2 pl-5 text-sm text-muted-foreground">
                 <li><strong>90% Value:</strong> Concrete, actionable technical advice answering the poster&apos;s exact problem.</li>
                 <li><strong>10% Disclosure:</strong> Soft, transparent mention—automatically omitted if the community bans self-promotion.</li>
-                <li><strong>Zero Auto-Posting:</strong> RadarOps never posts on your behalf. Use 1-click Copy or Cloud Computer Co-Pilot.</li>
+                <li><strong>Zero Auto-Posting:</strong> Velosig never posts on your behalf. Use 1-click Copy or Cloud Computer Co-Pilot.</li>
               </ul>
             </section>
 
@@ -116,7 +116,7 @@ export default async function DocsPage() {
                 POST /api/webhooks/outreach/reply
               </div>
               <p className="text-xs leading-relaxed text-muted-foreground">
-                RadarOps correlates the sender email or <code className="rounded bg-secondary px-1 py-0.5">remoteMessageId</code>, updates the lead status to <strong>Replied</strong>, logs the timestamp in the Outreach Audit Trail, cancels any pending drip, and dispatches urgent Telegram/Slack alerts.
+                Velosig correlates the sender email or <code className="rounded bg-secondary px-1 py-0.5">remoteMessageId</code>, updates the lead status to <strong>Replied</strong>, logs the timestamp in the Outreach Audit Trail, cancels any pending drip, and dispatches urgent Telegram/Slack alerts.
               </p>
             </section>
 

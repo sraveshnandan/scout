@@ -117,7 +117,7 @@ export function AlertsManager({
           <div>
             <h2 className="text-base font-semibold">Active Speed-to-Lead Webhooks</h2>
             <p className="text-sm text-muted-foreground">
-              When a buyer matches your intent criteria, RadarOps notifies your team in under 5 seconds.
+              When a buyer matches your intent criteria, Velosig notifies your team in under 5 seconds.
             </p>
           </div>
           <Button onClick={() => setEditor({})}>
@@ -238,7 +238,7 @@ export function AlertsManager({
             &ldquo;Looking for an autonomous intent radar tool to catch prospects talking about analytics tools on Reddit and Twitter.&rdquo;
           </div>
           <div className="flex items-center justify-between pt-1">
-            <span className="text-[11px] text-zinc-500">RadarOps Intent Radar &bull; Speed-to-lead &lt; 5s</span>
+            <span className="text-[11px] text-zinc-500">Velosig Intent Radar &bull; Speed-to-lead &lt; 5s</span>
             <span className="inline-flex items-center text-xs font-medium text-blue-400 hover:underline">
               Open Thread & Reply &rarr;
             </span>

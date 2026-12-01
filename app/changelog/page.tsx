@@ -49,9 +49,9 @@ export default async function ChangelogPage() {
         <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
           Changelog
         </p>
-        <h1 className="mt-3 text-4xl font-bold tracking-tight">What&apos;s new in RadarOps</h1>
+        <h1 className="mt-3 text-4xl font-bold tracking-tight">What&apos;s new in Velosig</h1>
         <p className="mt-3 text-sm text-muted-foreground">
-          New capabilities, AI engine upgrades, and pipeline automations shipped to RadarOps.
+          New capabilities, AI engine upgrades, and pipeline automations shipped to Velosig.
         </p>
 
         <div className="mt-14 space-y-12 border-l border-border pl-6">

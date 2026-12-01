@@ -105,7 +105,7 @@ export async function POST(req: Request) {
         const leadUrl = `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/leads`;
         const snippet = replyBody ? `\n\n💬 <i>"${String(replyBody).slice(0, 300)}"</i>` : "";
 
-        const msg = `🔥 <b>INBOUND EMAIL REPLY!</b>\n\n<b>${displayName}</b> has replied to your sequence!${snippet}\n\n🏢 <b>Business:</b> ${biz.name}\n📧 <b>Email:</b> <code>${matchedLead.email || emailAddress}</code>\n\n<a href="${leadUrl}">👉 Open Lead in RadarOps</a>`;
+        const msg = `🔥 <b>INBOUND EMAIL REPLY!</b>\n\n<b>${displayName}</b> has replied to your sequence!${snippet}\n\n🏢 <b>Business:</b> ${biz.name}\n📧 <b>Email:</b> <code>${matchedLead.email || emailAddress}</code>\n\n<a href="${leadUrl}">👉 Open Lead in Velosig</a>`;
 
         fetch(`https://api.telegram.org/bot${tgCfg.botToken}/sendMessage`, {
           method: "POST",
