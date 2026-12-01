@@ -74,7 +74,7 @@ export async function GET(request: Request) {
 
     return Response.json(data, {
       headers: {
-        "Content-Disposition": `attachment; filename="scout-leads-${businessId.slice(0, 8)}.json"`,
+        "Content-Disposition": `attachment; filename="velosig-leads-${businessId.slice(0, 8)}.json"`,
       },
     });
   }
@@ -146,7 +146,7 @@ export async function GET(request: Request) {
   return new Response(csv, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="scout-leads-${businessId.slice(0, 8)}.csv"`,
+      "Content-Disposition": `attachment; filename="velosig-leads-${businessId.slice(0, 8)}.csv"`,
     },
   });
 }

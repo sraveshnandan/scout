@@ -412,7 +412,7 @@ Reply with ONLY JSON: {"queries":[{"query":string,"platform":"reddit"|"hackernew
     const messages: ChatCompletionMessageParam[] = [
       {
         role: "system",
-        content: `You are RadarOps, a lead-search agent. Your job right now is ONLY to gather candidate posts where a real person may need the business below. Do not qualify or reply.
+        content: `You are Velosig, a lead-search agent. Your job right now is ONLY to gather candidate posts where a real person may need the business below. Do not qualify or reply.
 Rules:
 - Run the planned queries with the search tools. Call several tools in parallel per turn.
 - Priority: reddit_search → hn_search → bluesky_search → web_search (web search budget is small: ~12 per run).

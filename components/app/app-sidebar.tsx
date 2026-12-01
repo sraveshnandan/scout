@@ -82,7 +82,7 @@ export function AppSidebar({
           <div className="relative grid size-7 place-items-center rounded-lg bg-primary text-primary-foreground">
             <Radar className="size-4" />
           </div>
-          <span className="text-base font-semibold tracking-tight">RadarOps</span>
+          <span className="text-base font-semibold tracking-tight">Velosig</span>
           {activeBusiness && (
             <span className="ml-1 max-w-[120px] truncate rounded bg-secondary px-1.5 py-0.5 text-xs text-muted-foreground">
               {activeBusiness.name}
@@ -170,7 +170,7 @@ export function AppSidebar({
         {/* Top Header with Logo and Collapse Toggle */}
         <div className={cn("flex items-center pb-4", collapsed ? "flex-col gap-3 justify-center" : "justify-between px-1")}>
           {collapsed ? (
-            <Link href="/dashboard" title="RadarOps Dashboard" className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground glow-primary">
+            <Link href="/dashboard" title="Velosig Dashboard" className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground glow-primary">
               <Radar className="size-4.5" />
             </Link>
           ) : (

@@ -82,4 +82,4 @@ export function platformOfUrl(url: string): SocialPlatform | null {
 }
 
 export const READ_ONLY_NOTICE =
-  "RadarOps only reads public posts and profiles. It never posts, DMs, follows or likes from your account.";
+  "Velosig only reads public posts and profiles. It never posts, DMs, follows or likes from your account.";
