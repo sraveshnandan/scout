@@ -7,6 +7,10 @@ import "server-only";
  * Docs: https://core.telegram.org/bots/api#sendmessage
  */
 
+export function escapeTelegramHtml(text: string): string {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
 export type TelegramLeadPayload = {
   personName?: string | null;
   username?: string | null;
@@ -62,26 +66,26 @@ export async function sendTelegramLeadAlert(
 
   const lines = [
     `🎯 <b>New High-Intent Lead Detected!</b>`,
-    `<b>Business:</b> ${lead.businessName}`,
-    `<b>Lead:</b> ${who}`,
-    `<b>Platform:</b> ${lead.platform.toUpperCase()}`,
+    `<b>Business:</b> ${escapeTelegramHtml(lead.businessName)}`,
+    `<b>Lead:</b> ${escapeTelegramHtml(who)}`,
+    `<b>Platform:</b> ${escapeTelegramHtml(lead.platform.toUpperCase())}`,
     `<b>Score:</b> 🔥 ${lead.score}/100 (Intent: ${lead.intentScore} | Fit: ${lead.fitScore})`,
   ];
 
   if (lead.email) {
-    lines.push(`<b>Verified Email:</b> <code>${lead.email}</code>`);
+    lines.push(`<b>Verified Email:</b> <code>${escapeTelegramHtml(lead.email)}</code>`);
   }
 
   if (lead.reason) {
-    lines.push(`\n<b>Why Qualified:</b> <i>${lead.reason}</i>`);
+    lines.push(`\n<b>Why Qualified:</b> <i>${escapeTelegramHtml(lead.reason)}</i>`);
   }
 
   if (lead.postExcerpt) {
-    lines.push(`\n<b>Post Excerpt:</b>\n<blockquote>${lead.postExcerpt.slice(0, 200)}…</blockquote>`);
+    lines.push(`\n<b>Post Excerpt:</b>\n<blockquote>${escapeTelegramHtml(lead.postExcerpt.slice(0, 200))}…</blockquote>`);
   }
 
   if (lead.replyDraft) {
-    lines.push(`\n<b>Suggested 90/10 Reply:</b>\n<code>${lead.replyDraft.slice(0, 240)}…</code>`);
+    lines.push(`\n<b>Suggested 90/10 Reply:</b>\n<code>${escapeTelegramHtml(lead.replyDraft.slice(0, 240))}…</code>`);
   }
 
   const text = lines.join("\n");

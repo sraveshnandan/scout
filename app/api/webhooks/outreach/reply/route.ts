@@ -1,8 +1,26 @@
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
+import { timingSafeEqual } from "node:crypto";
 import { and, desc, eq, ilike } from "drizzle-orm";
 import { db, leads, businesses, integrations, outreachLogs } from "@/db";
 import { dispatchLeadAlert } from "@/lib/alerts/webhook";
+import { escapeTelegramHtml } from "@/lib/integrations/telegram";
+
+function verifyWebhookSecret(reqHeaders: Headers, reqUrl: string): boolean {
+  const expected = process.env.INBOUND_WEBHOOK_SECRET;
+  if (!expected) {
+    return process.env.NODE_ENV !== "production";
+  }
+  const authHeader = reqHeaders.get("authorization");
+  const bearer = authHeader?.startsWith("Bearer ") ? authHeader.slice(7).trim() : null;
+  const headerSecret = reqHeaders.get("x-webhook-secret") || bearer;
+  const urlToken = new URL(reqUrl).searchParams.get("token");
+  const provided = headerSecret || urlToken;
+  if (!provided) return false;
+  const a = Buffer.from(provided);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
 
 /**
  * Public Webhook for Inbound Cold Email Replies
@@ -13,7 +31,10 @@ import { dispatchLeadAlert } from "@/lib/alerts/webhook";
  * 3. Custom Mail Forwarders & Gateways
  */
 export async function POST(req: Request) {
-  await headers();
+  const reqHeaders = await headers();
+  if (!verifyWebhookSecret(reqHeaders, req.url)) {
+    return NextResponse.json({ error: "Unauthorized webhook signature" }, { status: 401 });
+  }
   try {
     const body = await req.json().catch(() => ({}));
 
@@ -101,11 +122,11 @@ export async function POST(req: Request) {
       const tgCfg = tgIntegration?.config as { botToken?: string; chatId?: string } | undefined;
 
       if (tgCfg?.botToken && tgCfg?.chatId) {
-        const displayName = matchedLead.personName || matchedLead.username || "Prospect";
+        const displayName = escapeTelegramHtml(matchedLead.personName || matchedLead.username || "Prospect");
         const leadUrl = `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/leads`;
-        const snippet = replyBody ? `\n\n💬 <i>"${String(replyBody).slice(0, 300)}"</i>` : "";
+        const snippet = replyBody ? `\n\n💬 <i>"${escapeTelegramHtml(String(replyBody).slice(0, 300))}"</i>` : "";
 
-        const msg = `🔥 <b>INBOUND EMAIL REPLY!</b>\n\n<b>${displayName}</b> has replied to your sequence!${snippet}\n\n🏢 <b>Business:</b> ${biz.name}\n📧 <b>Email:</b> <code>${matchedLead.email || emailAddress}</code>\n\n<a href="${leadUrl}">👉 Open Lead in Velosig</a>`;
+        const msg = `🔥 <b>INBOUND EMAIL REPLY!</b>\n\n<b>${displayName}</b> has replied to your sequence!${snippet}\n\n🏢 <b>Business:</b> ${escapeTelegramHtml(biz.name)}\n📧 <b>Email:</b> <code>${escapeTelegramHtml(matchedLead.email || emailAddress)}</code>\n\n<a href="${leadUrl}">👉 Open Lead in Velosig</a>`;
 
         fetch(`https://api.telegram.org/bot${tgCfg.botToken}/sendMessage`, {
           method: "POST",

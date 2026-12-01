@@ -249,11 +249,26 @@ export async function openPostInCloudComputerAction(leadId: string): Promise<{
     });
     if (!lead) return { success: false, error: "Lead not found" };
 
+    const biz = await db.query.businesses.findFirst({
+      where: and(eq(businesses.id, lead.businessId), eq(businesses.userId, user.id)),
+    });
+    if (!biz) return { success: false, error: "Lead not found" };
+
+    let parsedUrl: URL;
+    try {
+      parsedUrl = new URL(lead.postUrl);
+      if (parsedUrl.protocol !== "https:" && parsedUrl.protocol !== "http:") {
+        return { success: false, error: "Invalid post URL protocol" };
+      }
+    } catch {
+      return { success: false, error: "Invalid post URL" };
+    }
+
     const { startUserComputer } = await import("@/lib/computer/store");
     const { openUrl, getPreviewUrl } = await import("@/lib/computer/client");
 
     const computer = await startUserComputer(user.id);
-    await openUrl(computer.id, lead.postUrl);
+    await openUrl(computer.id, parsedUrl.toString());
     const previewUrl = await getPreviewUrl(computer.id, false);
 
     return {
