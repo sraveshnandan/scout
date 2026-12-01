@@ -8,7 +8,7 @@ export function Logo({ className }: { className?: string }) {
       <div className="relative grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground glow-primary">
         <Radar className="size-4.5" />
       </div>
-      <span className="text-lg font-semibold tracking-tight">Scout</span>
+      <span className="text-lg font-semibold tracking-tight">RadarOps</span>
     </div>
   );
 }

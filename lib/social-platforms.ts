@@ -82,4 +82,4 @@ export function platformOfUrl(url: string): SocialPlatform | null {
 }
 
 export const READ_ONLY_NOTICE =
-  "Scout only reads public posts and profiles. It never posts, DMs, follows or likes from your account.";
+  "RadarOps only reads public posts and profiles. It never posts, DMs, follows or likes from your account.";

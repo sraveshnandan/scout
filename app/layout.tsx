@@ -7,8 +7,8 @@ const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" });
 
 export const metadata: Metadata = {
-  title: "Scout — AI Lead Generator Agent",
-  description: "Your AI agent that understands your business and hunts leads across the web and social.",
+  title: "RadarOps — Autonomous AI Intent & Lead Operations",
+  description: "Your AI agent that understands your business, detects live buying intent across social & web, and automates 90/10 outreach.",
 };
 
 export default function RootLayout({

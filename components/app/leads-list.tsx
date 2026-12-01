@@ -81,7 +81,7 @@ export function LeadsList({ leads, businessId }: { leads: Lead[]; businessId?: s
     const url = `/api/leads/export?format=${format}&businessId=${encodeURIComponent(businessId)}`;
     const a = document.createElement("a");
     a.href = url;
-    a.download = `scout-leads.${format}`;
+    a.download = `radarops-leads.${format}`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -437,7 +437,7 @@ function LeadDetail({ lead }: { lead: Lead }) {
                 )}
               </div>
             )}
-            <p className="text-xs text-muted-foreground">Scout never posts for you — copy a draft, edit it, and post it yourself.</p>
+            <p className="text-xs text-muted-foreground">RadarOps never posts for you — copy a draft, edit it, and post it yourself.</p>
           </div>
         ) : (
           <p className="text-xs text-muted-foreground">No drafts for this lead yet.</p>

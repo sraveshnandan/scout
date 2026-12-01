@@ -44,7 +44,7 @@ const HERO_TABS = [
     id: "x",
     label: "X / Twitter",
     badge: "96/100",
-    command: "scout scan --source x --intent '>=80' --deanon",
+    command: "radarops scan --source x --intent '>=80' --deanon",
     lines: [
       { text: "Scanning X / Twitter stream for buying signals...", tone: "muted" },
       { text: "✓ Matched @marcus_scale: \"Cold email open rates dropped to 14%...\"", tone: "primary" },
@@ -67,7 +67,7 @@ const HERO_TABS = [
     id: "reddit",
     label: "Reddit",
     badge: "92/100",
-    command: "scout scan --source reddit --sub r/SaaS,r/devops --anti-ban",
+    command: "radarops scan --source reddit --sub r/SaaS,r/devops --anti-ban",
     lines: [
       { text: "Auditing r/SaaS sidebar rules (bansLinks: true)...", tone: "muted" },
       { text: "✓ Matched u/alex_dev: \"Need an AI SRE agent to cut on-call noise\"", tone: "primary" },
@@ -90,7 +90,7 @@ const HERO_TABS = [
     id: "linkedin",
     label: "LinkedIn",
     badge: "89/100",
-    command: "scout computer --target linkedin --comments competitor-posts",
+    command: "radarops computer --target linkedin --comments competitor-posts",
     lines: [
       { text: "Booting Cloud Computer Chrome session (read-only allowlist)...", tone: "muted" },
       { text: "✓ Navigating competitor post comments for migration pain...", tone: "primary" },
@@ -113,7 +113,7 @@ const HERO_TABS = [
     id: "pipeline",
     label: "Pipeline",
     badge: "STEP 2",
-    command: "scout pipeline run --mode autopilot --drip 3d",
+    command: "radarops pipeline run --mode autopilot --drip 3d",
     lines: [
       { text: "Evaluating 14 qualified leads against 'VIP Inbound' (minScore: 80)...", tone: "muted" },
       { text: "✓ Dispatched Step 1 email via Resend (livingdevops@gmail.com)", tone: "emerald" },
@@ -286,7 +286,7 @@ const TESTIMONIALS = [
     name: "Ivan Petrov",
     role: "Founder at Paraflow",
     handle: "@ivan_builds",
-    quote: "Tested 6 social listening tools. They all drown you in noise or get your account shadowbanned. Scout's 90/10 rule + Slack alerts actually convert.",
+    quote: "Tested 6 social listening tools. They all drown you in noise or get your account shadowbanned. RadarOps's 90/10 rule + Slack alerts actually convert.",
   },
   {
     name: "Chris Laupama",
@@ -310,27 +310,27 @@ const TESTIMONIALS = [
 
 const FAQ_ITEMS = [
   {
-    q: "How is Scout different from Apollo or cold email databases?",
-    a: "Static databases give you cold contacts who aren't looking to buy. Scout monitors live public discussions across Reddit, X, LinkedIn, Hacker News, and GitHub to catch buyers at the exact moment they express pain or ask for recommendations.",
+    q: "How is RadarOps different from Apollo or cold email databases?",
+    a: "Static databases give you cold contacts who aren't looking to buy. RadarOps monitors live public discussions across Reddit, X, LinkedIn, Hacker News, and GitHub to catch buyers at the exact moment they express pain or ask for recommendations.",
   },
   {
-    q: "Will Scout get my social media or email accounts banned?",
-    a: "Never. Scout is strictly read-only on social platforms—it never auto-posts, auto-comments, auto-likes, or auto-DMs. Every reply follows our 90/10 Help-First architecture and checks subreddit rules for link or promo bans before you copy or paste.",
+    q: "Will RadarOps get my social media or email accounts banned?",
+    a: "Never. RadarOps is strictly read-only on social platforms—it never auto-posts, auto-comments, auto-likes, or auto-DMs. Every reply follows our 90/10 Help-First architecture and checks subreddit rules for link or promo bans before you copy or paste.",
   },
   {
     q: "How does B2B de-anonymization find verified emails?",
-    a: "Scout inspects public profile bios, linked GitHub accounts, personal websites, and official company /team or /contact pages (plus optional Hunter.io verification). It never guesses or fabricates email addresses.",
+    a: "RadarOps inspects public profile bios, linked GitHub accounts, personal websites, and official company /team or /contact pages (plus optional Hunter.io verification). It never guesses or fabricates email addresses.",
   },
   {
     q: "How do Automated Pipelines and Step 2 Drip sequences work?",
-    a: "Set a score threshold (e.g. ≥ 80) and choose Human-in-the-Loop (1-click approval) or Autonomous Auto-Pilot via your connected Resend/SendGrid inbox. If Step 2 Drip is enabled, Scout sends a polite follow-up after N days—and permanently cancels it if the lead replies.",
+    a: "Set a score threshold (e.g. ≥ 80) and choose Human-in-the-Loop (1-click approval) or Autonomous Auto-Pilot via your connected Resend/SendGrid inbox. If Step 2 Drip is enabled, RadarOps sends a polite follow-up after N days—and permanently cancels it if the lead replies.",
   },
   {
     q: "What happens when a lead replies to my cold email?",
     a: "Our inbound reply webhook matches the sender, updates the lead status to Replied 🔥 in your Leads table and Audit Trail, cancels any pending drip follow-ups, and pings your Slack, Discord, or Telegram immediately.",
   },
   {
-    q: "Is Scout free to start?",
+    q: "Is RadarOps free to start?",
     a: "Yes! Our Free plan includes 2 searches per day (up to 5 qualified leads per search) with full access to 90/10 drafts and CSV/JSON exports—no credit card required.",
   },
 ];
@@ -338,15 +338,15 @@ const FAQ_ITEMS = [
 const COMMAND_SNIPPETS = {
   "quick-scan": {
     label: "quick-scan",
-    cmd: "npx scout-radar scan --sources reddit,hn,github --min-score 80",
+    cmd: "npx radarops scan --sources reddit,hn,github --min-score 80",
   },
   "deep-search": {
     label: "deep-search",
-    cmd: "npx scout-radar deep --computer chrome --targets x,linkedin --cap 25",
+    cmd: "npx radarops deep --computer chrome --targets x,linkedin --cap 25",
   },
   "drip-api": {
     label: "drip-api",
-    cmd: "curl -X POST https://app.scout.ai/api/webhooks/outreach/reply -d '{\"from\":\"cto@acme.io\"}'",
+    cmd: "curl -X POST https://app.radarops.ai/api/webhooks/outreach/reply -d '{\"from\":\"cto@acme.io\"}'",
   },
 };
 
@@ -399,7 +399,7 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
     startFaqTransition(async () => {
       const res = await askFaqQuestionAction(q);
       if (res.success && res.answer) {
-        setFaqAnswer({ answer: res.answer, topic: res.topic || "Scout AI" });
+        setFaqAnswer({ answer: res.answer, topic: res.topic || "RadarOps AI" });
       } else {
         setFaqError(res.error || "Unable to answer right now. Please try again.");
       }
@@ -741,7 +741,7 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
                 <span className="font-mono text-xs font-bold text-primary">01</span>
                 <h3 className="text-lg font-semibold text-foreground">Start with your ICP.</h3>
                 <p className="text-sm leading-relaxed text-muted-foreground">
-                  Paste your website URL. Scout crawls your product pages and extracts your ideal buyer roles, pain points, keywords, and competitors automatically.
+                  Paste your website URL. RadarOps crawls your product pages and extracts your ideal buyer roles, pain points, keywords, and competitors automatically.
                 </p>
               </div>
               <div className="space-y-3">
@@ -995,7 +995,7 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
                     </div>
                     <div className="bg-emerald-500/5 p-4 space-y-2">
                       <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-500">
-                        ✓ Scout 90/10 Draft (Safe)
+                        ✓ RadarOps 90/10 Draft (Safe)
                       </p>
                       <p className="text-emerald-400/95 leading-relaxed">
                         + Grouping alerts by deployment SHA instead of pod restarts cuts false pages ~70%. Happy to share our runbook logic!
@@ -1022,7 +1022,7 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
                   Outreach is community-safe
                 </h3>
                 <p className="max-w-md text-sm leading-relaxed text-muted-foreground">
-                  Every subreddit is audited for link and self-promotion bans before drafting. Scout enforces the 90/10 Help-First formula so your replies add genuine value and never get your accounts flagged.
+                  Every subreddit is audited for link and self-promotion bans before drafting. RadarOps enforces the 90/10 Help-First formula so your replies add genuine value and never get your accounts flagged.
                 </p>
               </div>
             </div>
@@ -1047,7 +1047,7 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
                   <span>cloud-computer · chrome-session</span>
                 </div>
                 <div className="space-y-2 p-5">
-                  <p className="text-muted-foreground">$ scout computer status</p>
+                  <p className="text-muted-foreground">$ radarops computer status</p>
                   <p className="text-foreground">Welcome to CloudHike Linux · Chrome v134 · Read-Only Allowlist</p>
                   <p className="text-primary font-semibold">✓ 2 sessions active · Human-in-the-Loop ready</p>
                   <div className="mt-3 space-y-1.5 border-t border-border/60 pt-3 text-[11px]">
@@ -1135,7 +1135,7 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
         <section className="border-b border-border/60 py-20 sm:py-24">
           <div className="mx-auto max-w-[1280px] px-4 sm:px-6">
             <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-              What builders say about Scout
+              What builders say about RadarOps
             </h2>
 
             <div className="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -1206,7 +1206,7 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
                 </div>
                 <h3 className="text-base font-semibold text-foreground">Zero Auto-Posting</h3>
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  Scout never auto-posts, auto-comments, or auto-DMs from your social accounts. All social outreach stays in your hands via 1-click copy or Cloud Co-Pilot.
+                  RadarOps never auto-posts, auto-comments, or auto-DMs from your social accounts. All social outreach stays in your hands via 1-click copy or Cloud Co-Pilot.
                 </p>
               </div>
 
@@ -1246,7 +1246,7 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
                     Frequently asked questions
                   </h2>
                   <p className="mt-3 text-sm text-muted-foreground">
-                    Everything you need to know about Scout&apos;s intent radar, anti-ban safety, and automated pipelines.
+                    Everything you need to know about RadarOps&apos;s intent radar, anti-ban safety, and automated pipelines.
                   </p>
                 </div>
 
@@ -1254,7 +1254,7 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
                 <div className="rounded-xl border border-border bg-card p-4 space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
-                      <Sparkles className="size-3.5 text-primary" /> Ask Scout AI Anything
+                      <Sparkles className="size-3.5 text-primary" /> Ask RadarOps AI Anything
                     </span>
                     <span className="font-mono text-[10px] text-primary">Gemini 3.8</span>
                   </div>

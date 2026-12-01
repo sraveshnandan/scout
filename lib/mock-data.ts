@@ -64,6 +64,6 @@ export const businessBrain = {
 };
 
 export const agentFeed = [
-  { from: "agent" as const, text: "Hey 👋 I'm Scout, your lead agent. Add your business and I'll start hunting." },
+  { from: "agent" as const, text: "Hey 👋 I'm RadarOps, your lead agent. Add your business and I'll start hunting." },
   { from: "agent" as const, text: "Tip: connect X or LinkedIn so I can run deep social searches." },
 ];

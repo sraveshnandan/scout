@@ -29,7 +29,7 @@ export function AuthScreen({ mode }: { mode: "sign-in" | "sign-up" }) {
       {/* Form column */}
       <div className="relative flex flex-col px-4 py-6 sm:px-10">
         <div className="flex items-center justify-between">
-          <Link href="/" aria-label="Scout home"><Logo /></Link>
+          <Link href="/" aria-label="RadarOps home"><Logo /></Link>
           <Link href="/" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
             <ArrowLeft className="size-4" /> Home
           </Link>
@@ -43,7 +43,7 @@ export function AuthScreen({ mode }: { mode: "sign-in" | "sign-up" }) {
             <p className="mt-2 text-sm text-muted-foreground">
               {isSignUp
                 ? "Start finding people who already need what you sell. Free plan, no card required."
-                : "Sign in to see what Scout found for you."}
+                : "Sign in to see what RadarOps found for you."}
             </p>
 
             {/* Plain <a>: /auth/google is a route handler that redirects to Google, not a client-side page. */}
@@ -119,7 +119,7 @@ export function AuthScreen({ mode }: { mode: "sign-in" | "sign-up" }) {
             </form>
 
             <p className="mt-8 text-center text-sm text-muted-foreground">
-              {isSignUp ? "Already have an account? " : "New to Scout? "}
+              {isSignUp ? "Already have an account? " : "New to RadarOps? "}
               <Link
                 href={isSignUp ? "/sign-in" : "/sign-up"}
                 className="font-medium text-primary underline-offset-4 hover:underline"
@@ -131,7 +131,7 @@ export function AuthScreen({ mode }: { mode: "sign-in" | "sign-up" }) {
         </div>
 
         <p className="text-center text-xs text-muted-foreground">
-          Public data only. Scout never posts or messages on your behalf.
+          Public data only. RadarOps never posts or messages on your behalf.
         </p>
       </div>
 
@@ -195,7 +195,7 @@ function Showcase() {
           Your next customers are <span className="text-gradient">already posting.</span>
         </h2>
         <p className="mt-4 text-muted-foreground">
-          Scout scans Reddit, Hacker News, Bluesky, GitHub and the web for buying intent, scores every lead
+          RadarOps scans Reddit, Hacker News, Bluesky, GitHub and the web for buying intent, scores every lead
           and drafts the outreach.
         </p>
 
@@ -206,7 +206,7 @@ function Showcase() {
                 <span className="absolute inset-0 rounded-full bg-primary animate-ping-slow" />
                 <span className="relative size-2 rounded-full bg-primary" />
               </span>
-              Scout is hunting…
+              RadarOps is hunting…
             </div>
             <span className="font-mono text-xs text-muted-foreground">23 leads found</span>
           </div>
