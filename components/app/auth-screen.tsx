@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import { Logo, PlatformIcon, ScoreBadge } from "@/components/app/brand";
-import { signInAction, signUpAction } from "@/app/actions/auth";
+import { signInAction, signUpAction, devSignInAction } from "@/app/actions/auth";
 import type { Platform } from "@/lib/mock-data";
 
 const GoogleIcon = () => (
@@ -53,6 +53,14 @@ export function AuthScreen({ mode }: { mode: "sign-in" | "sign-up" }) {
             >
               <GoogleIcon /> Continue with Google
             </a>
+
+            {process.env.NODE_ENV !== "production" && (
+              <form action={devSignInAction} className="mt-2.5">
+                <Button type="submit" variant="secondary" className="w-full text-xs font-semibold">
+                  ⚡ 1-Click Dev Sign-In (Sravesh Nandan)
+                </Button>
+              </form>
+            )}
 
             <div className="my-6 flex items-center gap-3 text-xs uppercase tracking-wider text-muted-foreground">
               <span className="h-px flex-1 bg-border" /> or with email <span className="h-px flex-1 bg-border" />
