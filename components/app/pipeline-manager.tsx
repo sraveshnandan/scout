@@ -1,24 +1,34 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
+  BarChart3,
   Bell,
   Check,
+  Clock,
   FileText,
   Mail,
   MessageSquare,
   Plus,
+  RefreshCw,
   Send,
   Shield,
   Sparkles,
   Trash2,
+  TrendingUp,
   Workflow,
   Zap,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toast";
-import { savePipelineAction, deletePipelineAction } from "@/app/actions/pipelines";
+import {
+  savePipelineAction,
+  deletePipelineAction,
+  getPipelineMetricsAction,
+  triggerPipelineDripAction,
+  type PipelineMetrics,
+} from "@/app/actions/pipelines";
 import type { Pipeline } from "@/db/schema";
 
 export function PipelineManager({
@@ -32,6 +42,23 @@ export function PipelineManager({
   const [openModal, setOpenModal] = useState(false);
   const [editingPipeline, setEditingPipeline] = useState<Pipeline | null>(null);
   const [, startTransition] = useTransition();
+
+  const [metrics, setMetrics] = useState<Record<string, PipelineMetrics>>({});
+  const [summary, setSummary] = useState({ totalSent: 0, totalReplied: 0, avgReplyRate: 0 });
+  const [runningDrip, setRunningDrip] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    getPipelineMetricsAction(businessId).then((res) => {
+      if (active) {
+        if (res.metrics) setMetrics(res.metrics);
+        if (res.summary) setSummary(res.summary);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [businessId]);
 
   const handleDelete = async (id: string) => {
     if (!confirm("Are you sure you want to delete this pipeline?")) return;
@@ -60,6 +87,10 @@ export function PipelineManager({
         channels: pipeline.channels,
         emailSubjectTemplate: pipeline.emailSubjectTemplate,
         emailBodyTemplate: pipeline.emailBodyTemplate,
+        followUpEnabled: pipeline.followUpEnabled,
+        followUpDelayDays: pipeline.followUpDelayDays,
+        followUpSubjectTemplate: pipeline.followUpSubjectTemplate,
+        followUpBodyTemplate: pipeline.followUpBodyTemplate,
       });
 
       if (res.success) {
@@ -74,6 +105,28 @@ export function PipelineManager({
     }
   };
 
+  const handleRunDrip = async () => {
+    setRunningDrip(true);
+    try {
+      const res = await triggerPipelineDripAction(businessId);
+      if (res.success && res.result) {
+        toast.add({
+          type: "success",
+          title: `Drip check complete! Dispatched ${res.result.sent} follow-up email(s) (${res.result.skipped} skipped/replied).`,
+        });
+        const ref = await getPipelineMetricsAction(businessId);
+        if (ref.metrics) setMetrics(ref.metrics);
+        if (ref.summary) setSummary(ref.summary);
+      } else {
+        toast.add({ type: "error", title: res.error || "Failed to run drip check" });
+      }
+    } catch (err) {
+      toast.add({ type: "error", title: (err as Error).message });
+    } finally {
+      setRunningDrip(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
@@ -83,16 +136,61 @@ export function PipelineManager({
             Configure end-to-end triggers to alert your team, draft outreach, or automatically contact qualified buyers.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            setEditingPipeline(null);
-            setOpenModal(true);
-          }}
-          className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-medium text-primary-foreground hover:bg-primary/90"
-        >
-          <Plus className="size-4" /> Create Pipeline
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleRunDrip}
+            disabled={runningDrip}
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg border bg-background px-3 py-2 text-xs font-medium text-foreground hover:bg-secondary transition-colors disabled:opacity-50"
+            title="Checks for prospects awaiting a Day 3 follow-up"
+          >
+            <RefreshCw className={`size-3.5 ${runningDrip ? "animate-spin text-primary" : "text-muted-foreground"}`} />
+            {runningDrip ? "Running Drip..." : "Run Drip Check"}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setEditingPipeline(null);
+              setOpenModal(true);
+            }}
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-medium text-primary-foreground hover:bg-primary/90"
+          >
+            <Plus className="size-4" /> Create Pipeline
+          </button>
+        </div>
+      </div>
+
+      {/* Pipeline Funnel Performance Analytics Summary Bar */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="flex items-center gap-3 rounded-xl border bg-card p-4">
+          <div className="grid size-9 place-items-center rounded-lg bg-primary/10 text-primary shrink-0">
+            <Send className="size-4" />
+          </div>
+          <div>
+            <p className="text-xs text-muted-foreground">Total Outreached</p>
+            <p className="text-lg font-bold tracking-tight text-foreground">{summary.totalSent} prospects</p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3 rounded-xl border bg-card p-4">
+          <div className="grid size-9 place-items-center rounded-lg bg-emerald-500/10 text-emerald-500 shrink-0">
+            <TrendingUp className="size-4" />
+          </div>
+          <div>
+            <p className="text-xs text-muted-foreground">Inbound Replies</p>
+            <p className="text-lg font-bold tracking-tight text-emerald-500">{summary.totalReplied} responses</p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3 rounded-xl border bg-card p-4">
+          <div className="grid size-9 place-items-center rounded-lg bg-amber-500/10 text-amber-500 shrink-0">
+            <BarChart3 className="size-4" />
+          </div>
+          <div>
+            <p className="text-xs text-muted-foreground">Average Response Rate</p>
+            <p className="text-lg font-bold tracking-tight text-amber-500">{summary.avgReplyRate}%</p>
+          </div>
+        </div>
       </div>
 
       {initialPipelines.length === 0 ? (
@@ -161,9 +259,32 @@ export function PipelineManager({
                         )}
                       </span>
                     )}
+                    {p.followUpEnabled && (
+                      <span className="inline-flex items-center gap-1 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+                        <Clock className="size-2.5" /> Step 2: {p.followUpDelayDays}d Drip
+                      </span>
+                    )}
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                  {/* Funnel Metrics for Pipeline */}
+                  <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+                      <Send className="size-3 text-primary" />
+                      {metrics[p.id]?.sentCount ?? 0} sent
+                    </span>
+                    <span className="text-muted-foreground/40">·</span>
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-500">
+                      <TrendingUp className="size-3" />
+                      {metrics[p.id]?.repliedCount ?? 0} replied
+                    </span>
+                    <span className="text-muted-foreground/40">·</span>
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-foreground">
+                      <BarChart3 className="size-3 text-amber-500" />
+                      {metrics[p.id]?.replyRate ?? 0}% rate
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground pt-0.5">
                     <span>Active channels:</span>
                     {p.channels.map((ch) => (
                       <span key={ch} className="rounded border bg-background px-2 py-0.5 text-[11px] font-medium text-foreground">
@@ -268,6 +389,16 @@ function PipelineDialog({
       "Hi {{first_name}},\n\nSaw your post regarding {{reason}} on {{platform}}.\n\nAt {{my_company}}, we have been solving similar challenges for teams. If you are open to comparing notes, would love to share a few frameworks that worked well for us.\n\nBest,\n{{my_company}}"
   );
 
+  const [followUpEnabled, setFollowUpEnabled] = useState<boolean>(pipeline?.followUpEnabled ?? false);
+  const [followUpDelayDays, setFollowUpDelayDays] = useState<number>(pipeline?.followUpDelayDays ?? 3);
+  const [followUpSubjectTemplate, setFollowUpSubjectTemplate] = useState<string>(
+    pipeline?.followUpSubjectTemplate || "Re: {{reason}}"
+  );
+  const [followUpBodyTemplate, setFollowUpBodyTemplate] = useState<string>(
+    pipeline?.followUpBodyTemplate ||
+      "Hi {{first_name}},\n\nChecking in on this to see if comparing notes around {{reason}} would be helpful for your team right now.\n\nNo worries either way!\n\nBest,\n{{my_company}}"
+  );
+
   const [saving, setSaving] = useState(false);
 
   const toggleChannel = (ch: string) => {
@@ -294,6 +425,10 @@ function PipelineDialog({
         channels,
         emailSubjectTemplate: useCustomTemplate ? emailSubjectTemplate : null,
         emailBodyTemplate: useCustomTemplate ? emailBodyTemplate : null,
+        followUpEnabled,
+        followUpDelayDays,
+        followUpSubjectTemplate: followUpEnabled ? followUpSubjectTemplate : null,
+        followUpBodyTemplate: followUpEnabled ? followUpBodyTemplate : null,
       });
 
       if (!res.success) {
@@ -497,6 +632,95 @@ function PipelineDialog({
                       className="w-full rounded-md border bg-background p-2.5 text-xs font-sans outline-none focus:ring-1 focus:ring-primary"
                     />
                   </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Step 2: Automated Follow-Up (Drip Engine) */}
+          {channels.includes("email") && (
+            <div className="space-y-3 rounded-lg border border-border bg-card p-3.5 text-xs">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Clock className="size-4 text-primary" />
+                  <div>
+                    <span className="font-semibold text-foreground">Step 2: Automated Follow-Up (Drip)</span>
+                    <p className="text-[11px] text-muted-foreground">Dispatches a follow-up bump if no reply is received.</p>
+                  </div>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={followUpEnabled}
+                    onChange={(e) => setFollowUpEnabled(e.target.checked)}
+                    className="sr-only peer"
+                  />
+                  <div className="w-8 h-4 bg-secondary peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3.5 after:transition-all peer-checked:bg-primary" />
+                </label>
+              </div>
+
+              {followUpEnabled && (
+                <div className="space-y-3 border-t pt-3">
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <label className="font-medium text-foreground">Delay Before Follow-Up</label>
+                      <span className="font-semibold text-primary">{followUpDelayDays} days</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="1"
+                      max="14"
+                      step="1"
+                      value={followUpDelayDays}
+                      onChange={(e) => setFollowUpDelayDays(Number(e.target.value))}
+                      className="w-full accent-primary"
+                    />
+                    <div className="flex justify-between text-[10px] text-muted-foreground">
+                      <span>1 day</span>
+                      <span>3 days (Recommended)</span>
+                      <span>14 days</span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-medium text-foreground">Follow-Up Subject Line</label>
+                    <input
+                      type="text"
+                      value={followUpSubjectTemplate}
+                      onChange={(e) => setFollowUpSubjectTemplate(e.target.value)}
+                      placeholder="e.g. Re: {{reason}}"
+                      className="w-full rounded-md border bg-background px-3 py-1.5 text-xs outline-none focus:ring-1 focus:ring-primary"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between">
+                      <label className="text-[11px] font-medium text-foreground">Follow-Up Body</label>
+                      <div className="flex flex-wrap gap-1">
+                        {["first_name", "company", "reason", "my_company"].map((v) => (
+                          <button
+                            key={v}
+                            type="button"
+                            onClick={() => setFollowUpBodyTemplate((prev) => `${prev} {{${v}}}`)}
+                            className="rounded bg-secondary px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground hover:bg-primary/20 hover:text-primary transition-colors"
+                          >
+                            +{`{{${v}}}`}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <textarea
+                      rows={4}
+                      value={followUpBodyTemplate}
+                      onChange={(e) => setFollowUpBodyTemplate(e.target.value)}
+                      placeholder="Write gentle follow-up template..."
+                      className="w-full rounded-md border bg-background p-2.5 text-xs font-sans outline-none focus:ring-1 focus:ring-primary"
+                    />
+                  </div>
+
+                  <p className="rounded bg-primary/5 p-2 text-[10px] text-muted-foreground">
+                    🛡️ <strong>Anti-Spam Safety:</strong> If the prospect replies to Step 1, this follow-up is automatically and permanently canceled.
+                  </p>
                 </div>
               )}
             </div>

@@ -13,6 +13,7 @@ import {
   type SocialPlatform,
 } from "@/db";
 import { dispatchLeadAlert } from "@/lib/alerts/webhook";
+import { dispatchPipelineActions } from "@/lib/pipelines/dispatcher";
 import { geminiJson } from "@/lib/ai/gemini";
 import { geminiLookJson, visionEnabled } from "@/lib/ai/vision";
 import {
@@ -189,6 +190,10 @@ type SavedLead = {
   reason: string;
   post: string | null;
   email: string | null;
+  score: number;
+  intentScore: number;
+  fitScore: number;
+  postUrl: string;
 };
 
 export type DeepSearchResult = {
@@ -1182,6 +1187,10 @@ Reply with ONLY JSON: {"blocked":"login"|"captcha"|"verification"|null,"personNa
       reason,
       post: p.excerpt,
       email: shownEmail,
+      score,
+      intentScore: p.intentScore,
+      fitScore: p.fitScore,
+      postUrl,
     };
     this.savedLeads.set(row.id, lead);
     void dispatchLeadAlert(
@@ -1252,6 +1261,29 @@ ${this.brief}`,
           lead.email && result.coldEmail ? { subject: clip(result.coldEmail.subject, 120), body: words(result.coldEmail.body, 160) } : null,
       };
       await db.update(leads).set({ drafts }).where(eq(leads.id, lead.id));
+
+      // Automated Pipeline Engine: execute active pipelines for this lead
+      void dispatchPipelineActions(
+        {
+          id: lead.id,
+          businessId: this.business.id,
+          userId: this.business.userId,
+          personName: lead.personName,
+          username: lead.who,
+          company: lead.company,
+          role: lead.role,
+          platform: lead.platform,
+          score: lead.score,
+          intentScore: lead.intentScore,
+          fitScore: lead.fitScore,
+          reason: lead.reason,
+          postUrl: lead.postUrl,
+          postExcerpt: lead.post,
+          email: lead.email,
+          drafts,
+        },
+        this.business
+      ).catch((err) => console.warn("[computer-agent] pipeline action dispatch failed:", err));
     });
   }
 

@@ -3,14 +3,34 @@
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { formatDistanceToNow } from "date-fns";
-import { AlertTriangle, Check, Copy, Download, ExternalLink, Mail, MessageSquareReply, Send, Sparkles } from "lucide-react";
+import {
+  AlertTriangle,
+  Check,
+  CheckCircle2,
+  Clock,
+  Copy,
+  Download,
+  ExternalLink,
+  History,
+  Mail,
+  MessageSquareReply,
+  Monitor,
+  Send,
+  Sparkles,
+  XCircle,
+} from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { PlatformIcon, ScoreBadge, platformMeta } from "@/components/app/brand";
 import { useLeadRun } from "@/components/app/lead-run-provider";
 import { updateLeadStatusAction } from "@/app/actions/leads";
-import { sendLeadOutreachAction, recordLeadReplyAction } from "@/app/actions/outreach";
-import type { Lead } from "@/db/schema";
+import {
+  sendLeadOutreachAction,
+  recordLeadReplyAction,
+  getLeadOutreachAction,
+  openPostInCloudComputerAction,
+} from "@/app/actions/outreach";
+import type { Lead, OutreachLog } from "@/db/schema";
 import { cn } from "@/lib/utils";
 
 const statusTone: Record<Lead["status"], string> = {
@@ -172,6 +192,30 @@ function LeadDetail({ lead }: { lead: Lead }) {
   const [recordingReply, setRecordingReply] = useState(false);
   const [outreachMessage, setOutreachMessage] = useState<{ success: boolean; text: string } | null>(null);
 
+  const [logs, setLogs] = useState<OutreachLog[]>([]);
+  const [loadedLeadId, setLoadedLeadId] = useState<string | null>(null);
+  const [computerLoading, setComputerLoading] = useState(false);
+  const [copilotPreviewUrl, setCopilotPreviewUrl] = useState<string | null>(null);
+
+  const loadingLogs = loadedLeadId !== lead.id;
+
+  useEffect(() => {
+    let active = true;
+    getLeadOutreachAction(lead.id)
+      .then((res) => {
+        if (active && res.logs) {
+          setLogs(res.logs);
+          setLoadedLeadId(lead.id);
+        }
+      })
+      .catch(() => {
+        if (active) setLoadedLeadId(lead.id);
+      });
+    return () => {
+      active = false;
+    };
+  }, [lead.id]);
+
   const changeStatus = (next: Lead["status"]) => {
     setStatus(next);
     startTransition(async () => {
@@ -189,6 +233,8 @@ function LeadDetail({ lead }: { lead: Lead }) {
       if (res.success) {
         setStatus("contacted");
         setOutreachMessage({ success: true, text: "Email dispatched successfully!" });
+        const refreshed = await getLeadOutreachAction(lead.id);
+        if (refreshed.logs) setLogs(refreshed.logs);
         router.refresh();
       } else {
         setOutreachMessage({ success: false, text: res.error || "Failed to dispatch email" });
@@ -214,6 +260,8 @@ function LeadDetail({ lead }: { lead: Lead }) {
           success: true,
           text: "Inbound reply registered! Real-time alerts dispatched to your channels.",
         });
+        const refreshed = await getLeadOutreachAction(lead.id);
+        if (refreshed.logs) setLogs(refreshed.logs);
         router.refresh();
       } else {
         setOutreachMessage({ success: false, text: res.error || "Failed to record reply" });
@@ -222,6 +270,26 @@ function LeadDetail({ lead }: { lead: Lead }) {
       setOutreachMessage({ success: false, text: (err as Error).message });
     } finally {
       setRecordingReply(false);
+    }
+  };
+
+  const handleOpenInCloudComputer = async () => {
+    setComputerLoading(true);
+    try {
+      const res = await openPostInCloudComputerAction(lead.id);
+      if (res.success && res.previewUrl) {
+        setCopilotPreviewUrl(res.previewUrl);
+        const draftToCopy = lead.drafts?.replyComment || lead.drafts?.directMessage;
+        if (draftToCopy) {
+          await navigator.clipboard?.writeText(draftToCopy);
+        }
+      } else {
+        setOutreachMessage({ success: false, text: res.error || "Could not launch Cloud Computer Co-Pilot" });
+      }
+    } catch (err) {
+      setOutreachMessage({ success: false, text: (err as Error).message });
+    } finally {
+      setComputerLoading(false);
     }
   };
 
@@ -257,6 +325,17 @@ function LeadDetail({ lead }: { lead: Lead }) {
             <a href={lead.profileUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">
               Profile <ExternalLink className="size-3" />
             </a>
+          )}
+          {["reddit", "x", "linkedin", "bluesky", "github"].includes(lead.platform) && (
+            <button
+              type="button"
+              onClick={handleOpenInCloudComputer}
+              disabled={computerLoading}
+              className="inline-flex items-center gap-1 rounded bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary hover:bg-primary/20 transition-colors disabled:opacity-50"
+            >
+              <Monitor className="size-3" />
+              {computerLoading ? "Launching Desktop..." : "Open in Cloud Computer"}
+            </button>
           )}
           <span className="text-muted-foreground">
             Intent {lead.intentScore} · Fit {lead.fitScore}
@@ -363,7 +442,119 @@ function LeadDetail({ lead }: { lead: Lead }) {
         ) : (
           <p className="text-xs text-muted-foreground">No drafts for this lead yet.</p>
         )}
+
+        {/* Outreach Audit Trail & Activity Timeline */}
+        <div className="space-y-2 rounded-lg border bg-secondary/15 p-3.5 text-xs">
+          <div className="flex items-center justify-between border-b pb-2">
+            <span className="flex items-center gap-1.5 font-semibold text-foreground">
+              <History className="size-3.5 text-primary" />
+              Outreach Audit Trail & Activity Log
+            </span>
+            <span className="text-[11px] text-muted-foreground">
+              {loadingLogs ? "Loading activity..." : `${logs.length} ${logs.length === 1 ? "record" : "records"}`}
+            </span>
+          </div>
+
+          {loadingLogs ? (
+            <div className="py-2 text-center text-[11px] text-muted-foreground">Fetching outreach logs...</div>
+          ) : logs.length === 0 ? (
+            <p className="py-1 text-[11px] text-muted-foreground">
+              No outreach has been dispatched to this prospect yet. Use the buttons above or an active pipeline to initiate contact.
+            </p>
+          ) : (
+            <div className="space-y-2.5 pt-1">
+              {logs.map((log) => (
+                <div key={log.id} className="relative flex items-start gap-2.5 rounded-md border bg-background/60 p-2.5">
+                  <div className="mt-0.5 grid size-5 place-items-center rounded-full bg-primary/10 text-primary shrink-0">
+                    {log.status === "replied" ? (
+                      <CheckCircle2 className="size-3 text-emerald-500" />
+                    ) : log.status === "failed" ? (
+                      <XCircle className="size-3 text-destructive" />
+                    ) : (
+                      <Clock className="size-3" />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 font-medium text-foreground">
+                        <span className="capitalize">{log.channel} Outreach</span>
+                        <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                          Step {log.step || 1}
+                        </span>
+                      </div>
+                      <span
+                        className={cn(
+                          "rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider",
+                          log.status === "replied"
+                            ? "bg-emerald-500/10 text-emerald-500"
+                            : log.status === "sent"
+                              ? "bg-amber-500/10 text-amber-500"
+                              : log.status === "failed"
+                                ? "bg-destructive/10 text-destructive"
+                                : "bg-secondary text-muted-foreground"
+                        )}
+                      >
+                        {log.status === "replied" ? "Replied 🔥" : log.status}
+                      </span>
+                    </div>
+
+                    {log.subject && (
+                      <p className="truncate text-muted-foreground">
+                        <span className="font-semibold text-foreground/80">Subject:</span> {log.subject}
+                      </p>
+                    )}
+
+                    {log.recipient && (
+                      <p className="font-mono text-[11px] text-muted-foreground truncate">
+                        To: {log.recipient}
+                      </p>
+                    )}
+
+                    <div className="flex flex-wrap items-center gap-2 pt-0.5 text-[10px] text-muted-foreground">
+                      {log.sentAt && (
+                        <span>Sent {formatDistanceToNow(new Date(log.sentAt), { addSuffix: true })}</span>
+                      )}
+                      {log.repliedAt && (
+                        <span className="font-medium text-emerald-500">
+                          · Replied {formatDistanceToNow(new Date(log.repliedAt), { addSuffix: true })}
+                        </span>
+                      )}
+                      {log.errorMessage && (
+                        <span className="text-destructive font-medium">· Error: {log.errorMessage}</span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
+
+      {/* Cloud Computer Social Co-Pilot Stream Modal */}
+      <Dialog open={!!copilotPreviewUrl} onOpenChange={(v) => !v && setCopilotPreviewUrl(null)}>
+        <DialogContent className="flex h-[82vh] max-w-4xl flex-col p-4">
+          <DialogHeader className="pb-2">
+            <DialogTitle className="flex items-center gap-2 text-sm font-semibold">
+              <Monitor className="size-4 text-primary" />
+              Cloud Computer Social Co-Pilot — {displayName(lead)}
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              Live secure desktop session navigating directly to {lead.postUrl}. Your 90/10 outreach draft has been automatically copied to your clipboard — paste and submit with 1 click!
+            </DialogDescription>
+          </DialogHeader>
+          <div className="relative flex-1 w-full overflow-hidden rounded-lg border bg-black">
+            {copilotPreviewUrl && (
+              <iframe
+                src={copilotPreviewUrl}
+                title="Cloud Computer Co-Pilot Stream"
+                className="size-full border-0"
+                allow="clipboard-read; clipboard-write; fullscreen"
+              />
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </DialogContent>
   );
 }

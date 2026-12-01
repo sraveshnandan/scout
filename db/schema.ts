@@ -363,6 +363,10 @@ export const pipelines = pgTable(
     channels: jsonb("channels").$type<string[]>().notNull().default([]), // ['slack', 'telegram', 'email', 'social_dm']
     emailSubjectTemplate: text("email_subject_template"),
     emailBodyTemplate: text("email_body_template"),
+    followUpEnabled: boolean("follow_up_enabled").notNull().default(false),
+    followUpDelayDays: integer("follow_up_delay_days").notNull().default(3),
+    followUpSubjectTemplate: text("follow_up_subject_template"),
+    followUpBodyTemplate: text("follow_up_body_template"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at")
       .defaultNow()
@@ -384,6 +388,7 @@ export const outreachLogs = pgTable(
     pipelineId: uuid("pipeline_id").references(() => pipelines.id, { onDelete: "set null" }),
     channel: text("channel").notNull(), // 'email', 'reddit_comment', 'x_dm', 'smartlead', 'instantly'
     status: text("status").notNull().default("drafted"), // 'drafted', 'approved', 'sent', 'opened', 'replied', 'failed'
+    step: integer("step").notNull().default(1),
     subject: text("subject"),
     body: text("body"),
     recipient: text("recipient"),

@@ -230,3 +230,38 @@ export async function recordLeadReplyAction(
     return { success: false, error: (err as Error).message };
   }
 }
+
+/**
+ * Open a social lead's thread in Cloud Computer Co-Pilot for 1-click human assist
+ */
+export async function openPostInCloudComputerAction(leadId: string): Promise<{
+  success: boolean;
+  previewUrl?: string;
+  postUrl?: string;
+  error?: string;
+}> {
+  const user = await getDbUser();
+  if (!user) return { success: false, error: "Unauthorized" };
+
+  try {
+    const lead = await db.query.leads.findFirst({
+      where: eq(leads.id, leadId),
+    });
+    if (!lead) return { success: false, error: "Lead not found" };
+
+    const { startUserComputer } = await import("@/lib/computer/store");
+    const { openUrl, getPreviewUrl } = await import("@/lib/computer/client");
+
+    const computer = await startUserComputer(user.id);
+    await openUrl(computer.id, lead.postUrl);
+    const previewUrl = await getPreviewUrl(computer.id, false);
+
+    return {
+      success: true,
+      previewUrl,
+      postUrl: lead.postUrl,
+    };
+  } catch (err) {
+    return { success: false, error: (err as Error).message };
+  }
+}

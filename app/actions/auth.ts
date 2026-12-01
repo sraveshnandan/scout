@@ -62,6 +62,12 @@ export async function completeSocialSignIn(token: string): Promise<AuthState> {
   return undefined;
 }
 
+export async function devSignInAction(): Promise<void> {
+  if (process.env.NODE_ENV === "production") return;
+  await setSessionCookie("dev_session");
+  redirect("/dashboard");
+}
+
 export async function signOutAction() {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (token) await revokeSession(token);
