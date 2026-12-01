@@ -12,6 +12,10 @@ type AuthUser = { id: string; email: string; name?: string | null; image?: strin
 const sessionCache = new Map<string, { user: AuthUser; expiresAt: number }>();
 
 export function primeSessionCache(token: string, user: AuthUser) {
+  if (sessionCache.size >= 1000) {
+    const oldestKey = sessionCache.keys().next().value;
+    if (oldestKey) sessionCache.delete(oldestKey);
+  }
   sessionCache.set(token, { user, expiresAt: Date.now() + SESSION_CACHE_TTL_MS });
 }
 

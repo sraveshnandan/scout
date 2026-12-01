@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { db, pipelines, businesses, leads, outreachLogs, type Pipeline } from "@/db";
 import { getDbUser } from "@/lib/businesses";
@@ -222,7 +222,18 @@ export async function deletePipelineAction(id: string): Promise<{ success: boole
   if (!user) return { success: false, error: "Unauthorized" };
 
   try {
-    await db.delete(pipelines).where(eq(pipelines.id, id));
+    const ownedBusinesses = db
+      .select({ id: businesses.id })
+      .from(businesses)
+      .where(eq(businesses.userId, user.id));
+
+    const [deleted] = await db
+      .delete(pipelines)
+      .where(and(eq(pipelines.id, id), inArray(pipelines.businessId, ownedBusinesses)))
+      .returning({ id: pipelines.id });
+
+    if (!deleted) return { success: false, error: "Pipeline not found" };
+
     revalidatePath("/pipelines");
     return { success: true };
   } catch (err) {
@@ -233,6 +244,11 @@ export async function deletePipelineAction(id: string): Promise<{ success: boole
 export async function triggerPipelineDripAction(businessId: string) {
   const user = await getDbUser();
   if (!user) return { success: false, error: "Unauthorized" };
+
+  const biz = await db.query.businesses.findFirst({
+    where: and(eq(businesses.id, businessId), eq(businesses.userId, user.id)),
+  });
+  if (!biz) return { success: false, error: "Business not found" };
 
   try {
     const { executePipelineDrip } = await import("@/lib/pipelines/drip");
