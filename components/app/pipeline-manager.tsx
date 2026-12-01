@@ -592,7 +592,7 @@ function PipelineDialog({
 
               {!useCustomTemplate ? (
                 <p className="text-[11px] text-muted-foreground leading-relaxed">
-                  RadarOps will automatically use the AI-generated 90/10 Help-First cold email draft generated specifically for each lead, tailored to their exact post context and subreddit safety rules.
+                  Velosig will automatically use the AI-generated 90/10 Help-First cold email draft generated specifically for each lead, tailored to their exact post context and subreddit safety rules.
                 </p>
               ) : (
                 <div className="space-y-3 pt-1">

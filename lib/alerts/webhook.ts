@@ -118,7 +118,7 @@ export function buildSlackPayload(lead: AlertLeadPayload, business: { name: stri
     elements: [
       {
         type: "mrkdwn",
-        text: `Discovered by *RadarOps Intent Radar* for *${business.name}*`,
+        text: `Discovered by *Velosig Intent Radar* for *${business.name}*`,
       },
     ],
   });
@@ -165,7 +165,7 @@ export function buildDiscordPayload(lead: AlertLeadPayload, business: { name: st
         url: lead.postUrl,
         color,
         fields,
-        footer: { text: `RadarOps Intent Radar • ${business.name}` },
+        footer: { text: `Velosig Intent Radar • ${business.name}` },
         timestamp: new Date().toISOString(),
       },
     ],
@@ -283,7 +283,7 @@ export async function sendTestAlert(
     score: 92,
     reason: "Prospect is directly asking for automated social intent monitoring software for growth teams.",
     drafts: {
-      replyComment: "We built RadarOps to solve this exact problem — monitors social channels 24/7 and alerts your team via Slack & Discord.",
+      replyComment: "We built Velosig to solve this exact problem — monitors social channels 24/7 and alerts your team via Slack & Discord.",
       directMessage: "Hey Jordan, saw your post in r/SaaS about social intent discovery. Sent you some benchmarks on how other SaaS growth teams run it.",
       coldEmail: {
         subject: "Autonomous intent radar for SaaS Scale Inc",
