@@ -4,24 +4,47 @@ import { cookies } from "next/headers";
 import { and, desc, eq } from "drizzle-orm";
 import { businesses, db, users, type Business } from "@/db";
 import { getCurrentUser } from "@/lib/auth";
+import { TtlCache } from "@/lib/cache";
 import type { BusinessDetails } from "@/lib/analyze-business";
 
 export const ACTIVE_BUSINESS_COOKIE = "scout_business";
 
-/** The signed-in user's row in our `users` table (null if signed out). Cached per request. */
+type DbUserRow = typeof users.$inferSelect;
+const dbUserCache = new TtlCache<DbUserRow>(15_000, 1000);
+const readyBusinessesCache = new TtlCache<
+  { id: string; name: string; website: string; logoUrl: string | null }[]
+>(15_000, 1000);
+
+export function invalidateBusinessCache(userId: number) {
+  readyBusinessesCache.del(String(userId));
+}
+
+export function invalidateDbUserCache(authId: string) {
+  dbUserCache.del(authId);
+}
+
+/** The signed-in user's row in our `users` table (null if signed out). Cached per request and 15s across requests. */
 export const getDbUser = cache(async () => {
   const authUser = await getCurrentUser();
   if (!authUser) return null;
+  const cached = dbUserCache.get(authUser.id);
+  if (cached) return cached;
   const [row] = await db.select().from(users).where(eq(users.authId, authUser.id)).limit(1);
+  if (row) dbUserCache.set(authUser.id, row);
   return row ?? null;
 });
 
 export const listReadyBusinesses = cache(async (userId: number) => {
-  return db
+  const key = String(userId);
+  const cached = readyBusinessesCache.get(key);
+  if (cached) return cached;
+  const rows = await db
     .select({ id: businesses.id, name: businesses.name, website: businesses.website, logoUrl: businesses.logoUrl })
     .from(businesses)
     .where(and(eq(businesses.userId, userId), eq(businesses.status, "ready")))
     .orderBy(desc(businesses.createdAt));
+  readyBusinessesCache.set(key, rows);
+  return rows;
 });
 
 export type BusinessSummary = Awaited<ReturnType<typeof listReadyBusinesses>>[number];

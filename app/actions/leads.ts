@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { and, eq, inArray } from "drizzle-orm";
 import { businesses, db, leads } from "@/db";
 import { getDbUser } from "@/lib/businesses";
-import { uuidRe } from "@/lib/leads";
+import { invalidateLeadCache, uuidRe } from "@/lib/leads";
 
 const STATUSES = ["new", "contacted", "replied", "ignored"] as const;
 type Status = (typeof STATUSES)[number];
@@ -19,9 +19,10 @@ export async function updateLeadStatusAction(id: string, status: Status) {
     .update(leads)
     .set({ status })
     .where(and(eq(leads.id, id), inArray(leads.businessId, owned)))
-    .returning({ id: leads.id });
+    .returning({ id: leads.id, businessId: leads.businessId });
   if (!row) return { error: "Lead not found" };
 
+  invalidateLeadCache(row.businessId);
   revalidatePath("/leads");
   revalidatePath("/dashboard");
   return { ok: true };

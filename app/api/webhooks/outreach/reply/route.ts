@@ -5,6 +5,7 @@ import { and, desc, eq, ilike } from "drizzle-orm";
 import { db, leads, businesses, integrations, outreachLogs } from "@/db";
 import { dispatchLeadAlert } from "@/lib/alerts/webhook";
 import { escapeTelegramHtml } from "@/lib/integrations/telegram";
+import { invalidateLeadCache } from "@/lib/leads";
 
 function verifyWebhookSecret(reqHeaders: Headers, reqUrl: string): boolean {
   const expected = process.env.INBOUND_WEBHOOK_SECRET;
@@ -93,6 +94,7 @@ export async function POST(req: Request) {
 
     // Update lead status to replied
     await db.update(leads).set({ status: "replied" }).where(eq(leads.id, matchedLead.id));
+    invalidateLeadCache(matchedLead.businessId);
 
     // Update latest outreach log
     const latestLog = await db.query.outreachLogs.findFirst({
