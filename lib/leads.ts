@@ -1,11 +1,12 @@
 import "server-only";
-import { and, count, desc, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, count, desc, eq, inArray } from "drizzle-orm";
 import { businesses, db, leadRuns, leads, leadSchedules, users, type Lead, type LeadPlatform, type LeadRun, type LeadRunMode } from "@/db";
 import {
   canStartRun, canUseSchedules, expireStaleLeadRuns, getPlan, leadCapFor, lockLeadQuota,
   PRO_MAX_LEADS_PER_RUN, type PlanTransaction,
 } from "@/lib/plans";
 import { MAX_COMPUTER_TURNS, RUN_BUDGET_MS } from "@/lib/ai/lead-common";
+import { TtlCache } from "@/lib/cache";
 import { generateMockLeads, mockLeadsEnabled } from "@/lib/mock-leads";
 
 /** TEMPORARY: sample leads tailored to this business, used while it has no real leads. */
@@ -244,34 +245,40 @@ export type DashboardData = {
   recent: LeadPreview[];
 };
 
+const dashboardCache = new TtlCache<DashboardData>(15_000, 1000);
+const leadsListCache = new TtlCache<Lead[]>(15_000, 1000);
+
+export function invalidateLeadCache(businessId?: string) {
+  if (businessId) {
+    dashboardCache.del(businessId);
+    leadsListCache.del(businessId);
+  } else {
+    dashboardCache.clear();
+    leadsListCache.clear();
+  }
+}
+
 export async function getDashboardData(businessId: string): Promise<DashboardData> {
+  const cached = dashboardCache.get(businessId);
+  if (cached) return cached;
+
   const where = eq(leads.businessId, businessId);
   const since = new Date();
   since.setHours(0, 0, 0, 0);
   since.setDate(since.getDate() - 6);
 
-  const [[totals], [runCount], daily, platforms, recent] = await Promise.all([
+  // Consolidated from 5 parallel queries down to 2 queries (leads + runCount).
+  const [leadRows, [runCount]] = await Promise.all([
     db
       .select({
-        leadsFound: count(),
-        hotLeads: sql<number>`count(*) filter (where ${leads.score} >= 80)`.mapWith(Number),
-        emailsFound: sql<number>`count(*) filter (where ${leads.email} is not null)`.mapWith(Number),
-        contacted: sql<number>`count(*) filter (where ${leads.status} in ('contacted', 'replied'))`.mapWith(Number),
+        ...previewColumns,
+        status: leads.status,
+        createdAt: leads.createdAt,
       })
       .from(leads)
-      .where(where),
-    db.select({ n: count() }).from(leadRuns).where(eq(leadRuns.businessId, businessId)),
-    db
-      .select({ createdAt: leads.createdAt })
-      .from(leads)
-      .where(and(where, gte(leads.createdAt, since))),
-    db
-      .select({ platform: leads.platform, count: count() })
-      .from(leads)
       .where(where)
-      .groupBy(leads.platform)
-      .orderBy(desc(count())),
-    db.select(previewColumns).from(leads).where(where).orderBy(desc(leads.createdAt), desc(leads.score)).limit(5),
+      .orderBy(desc(leads.createdAt), desc(leads.score)),
+    db.select({ n: count() }).from(leadRuns).where(eq(leadRuns.businessId, businessId)),
   ]);
 
   // Bucket by local calendar day on the server.
@@ -281,34 +288,74 @@ export async function getDashboardData(businessId: string): Promise<DashboardDat
     return d;
   });
   const key = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-  const counts = new Map<string, number>();
-  for (const { createdAt } of daily) counts.set(key(createdAt), (counts.get(key(createdAt)) ?? 0) + 1);
 
-  const total = totals?.leadsFound ?? 0;
+  const total = leadRows.length;
   if (!total) {
     const mock = await mockLeadsFor(businessId);
-    if (mock.length) return dashboardFromLeads(mock, days, key);
+    if (mock.length) {
+      const result = dashboardFromLeads(mock, days, key);
+      dashboardCache.set(businessId, result);
+      return result;
+    }
   }
-  return {
+
+  let hotLeads = 0;
+  let emailsFound = 0;
+  let contacted = 0;
+  const counts = new Map<string, number>();
+  const platformCounts = new Map<LeadPlatform, number>();
+
+  for (const row of leadRows) {
+    if (row.score >= 80) hotLeads++;
+    if (row.email) emailsFound++;
+    if (row.status === "contacted" || row.status === "replied") contacted++;
+    if (row.createdAt >= since) {
+      const k = key(row.createdAt);
+      counts.set(k, (counts.get(k) ?? 0) + 1);
+    }
+    platformCounts.set(row.platform, (platformCounts.get(row.platform) ?? 0) + 1);
+  }
+
+  const platforms = [...platformCounts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([platform, pCount]) => ({
+      platform,
+      count: pCount,
+      percent: total ? Math.round((pCount / total) * 100) : 0,
+    }));
+
+  const recent: LeadPreview[] = leadRows.slice(0, 5).map((r) => ({
+    id: r.id,
+    platform: r.platform,
+    personName: r.personName,
+    username: r.username,
+    role: r.role,
+    company: r.company,
+    reason: r.reason,
+    score: r.score,
+    email: r.email,
+    postUrl: r.postUrl,
+  }));
+
+  const result: DashboardData = {
     hasRuns: (runCount?.n ?? 0) > 0,
     stats: {
       leadsFound: total,
-      hotLeads: totals?.hotLeads ?? 0,
-      emailsFound: totals?.emailsFound ?? 0,
-      contacted: totals?.contacted ?? 0,
+      hotLeads,
+      emailsFound,
+      contacted,
     },
     perDay: days.map((d) => ({
       date: d.toISOString().slice(0, 10),
       label: d.toLocaleDateString("en-US", { weekday: "short" }),
       leads: counts.get(key(d)) ?? 0,
     })),
-    perPlatform: platforms.map((p) => ({
-      platform: p.platform,
-      count: p.count,
-      percent: total ? Math.round((p.count / total) * 100) : 0,
-    })),
+    perPlatform: platforms,
     recent,
   };
+
+  dashboardCache.set(businessId, result);
+  return result;
 }
 
 function dashboardFromLeads(rows: Lead[], days: Date[], key: (d: Date) => string): DashboardData {
@@ -351,8 +398,12 @@ function dashboardFromLeads(rows: Lead[], days: Date[], key: (d: Date) => string
 }
 
 export async function listLeads(businessId: string) {
+  const cached = leadsListCache.get(businessId);
+  if (cached) return cached;
   const rows = await db.select().from(leads).where(eq(leads.businessId, businessId)).orderBy(desc(leads.score), desc(leads.createdAt)).limit(500);
-  return rows.length ? rows : mockLeadsFor(businessId);
+  const result = rows.length ? rows : await mockLeadsFor(businessId);
+  leadsListCache.set(businessId, result);
+  return result;
 }
 
 export async function listLeadsForRun(userId: number, runId: string) {

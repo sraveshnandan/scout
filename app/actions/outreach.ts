@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { and, desc, eq } from "drizzle-orm";
 import { db, leads, businesses, integrations, pipelines, outreachLogs, type OutreachLog } from "@/db";
 import { getDbUser } from "@/lib/businesses";
+import { invalidateLeadCache } from "@/lib/leads";
 import { sendCompanyEmail } from "@/lib/integrations/email";
 import { resolveOutreachEmail } from "@/lib/pipelines/template";
 import { dispatchLeadAlert } from "@/lib/alerts/webhook";
@@ -134,6 +135,7 @@ export async function sendLeadOutreachAction(
 
     // Update lead status to contacted
     await db.update(leads).set({ status: "contacted" }).where(eq(leads.id, lead.id));
+    invalidateLeadCache(lead.businessId);
 
     revalidatePath("/leads");
     return { success: true };
@@ -165,6 +167,7 @@ export async function recordLeadReplyAction(
 
     // Update lead status to replied
     await db.update(leads).set({ status: "replied" }).where(eq(leads.id, lead.id));
+    invalidateLeadCache(lead.businessId);
 
     // Update latest outreach log
     const latestLog = await db.query.outreachLogs.findFirst({
